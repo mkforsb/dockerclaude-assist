@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::docker::{self, Container, LABEL_DOT_CLAUDE, LABEL_SPACE};
+use crate::docker::{self, Container, IMAGE_REPO, LABEL_DOT_CLAUDE, LABEL_SPACE};
 use crate::paths;
 use crate::space::{container_name, network_name};
 use crate::ui::{self, Plan};
@@ -129,7 +129,11 @@ pub struct NewContainer<'a> {
 pub fn create_container(spec: &NewContainer, title: String, yes: bool) -> Result<()> {
     let name = container_name(spec.space);
     let image = docker::image(&spec.image_ref)?.with_context(|| {
-        format!("there is no image {} (build it with `dockerclaude build-image`)", spec.image_ref)
+        let tag_arg = match spec.image_ref.strip_prefix(&format!("{IMAGE_REPO}:")) {
+            Some(t) if t != "latest" => format!(" -t {t}"),
+            _ => String::new(),
+        };
+        format!("there is no image {} (build it with `dockerclaude build-image{tag_arg}`)", spec.image_ref)
     })?;
     let tz = host_tz();
     let env: Vec<String> = docker::TERMINAL_ENV

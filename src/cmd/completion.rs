@@ -62,7 +62,7 @@ _dockerclaude() {
     local flags="" words=""
     case "$sub" in
         "")
-            flags="-s --space --streaming-json -y --yes -h --help -V --version"
+            flags="-s --space -t --image-tag --streaming-json -y --yes -h --help -V --version"
             words="build-image start-container stop-container rm-container install exec dir dot-claude-clean snapshot snapshot-delete restore mount umount ps bash-completion" ;;
         build-image) flags="-t --image-tag --secret -y --yes" ;;
         start-container) flags="-s --space -t --image-tag -d --dot-claude --tmpfs -y --yes" ;;

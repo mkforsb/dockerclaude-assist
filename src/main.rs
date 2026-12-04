@@ -44,7 +44,7 @@ fn run(cli: Cli) -> Result<i32> {
     use cmd::*;
     let Some(command) = cli.command else {
         let s = cli.session;
-        return session::session(s.space.space, s.streaming_json, s.yes.yes);
+        return session::session(s.space.space, s.image_tag.as_deref(), s.streaming_json, s.yes.yes);
     };
     let done = |r: Result<()>| r.map(|()| 0);
     match command {

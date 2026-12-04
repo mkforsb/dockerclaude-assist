@@ -1,7 +1,7 @@
 //! `dockerclaude` without a subcommand: a Claude Code session in the
 //! current directory.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::container::{build_image, start_container};
 use super::misc::exec_cmd;
@@ -27,18 +27,33 @@ const STREAMING_ARGS: &[&str] = &[
     "AskUserQuestion",
 ];
 
-pub fn session(explicit_space: Option<String>, streaming_json: bool, yes: bool) -> Result<i32> {
+pub fn session(
+    explicit_space: Option<String>,
+    tag: Option<&str>,
+    streaming_json: bool,
+    yes: bool,
+) -> Result<i32> {
     let target = space::resolve(explicit_space, Unnamed::Confirm { yes })?;
     let Target { space, pane } = &target;
     let name = target.container();
 
-    // 1. + 2. The image and the container.
+    // 1. + 2. The image and the container. A tagged image is never built
+    // here, as its Dockerfile may need build-image's --secret.
     let mut container = docker::container(&name)?;
-    if container.is_none() && docker::image(&docker::image_ref("latest"))?.is_none() {
+    if let (Some(t), Some(c)) = (tag, &container) {
+        bail!(
+            "container {name} already exists ({}, image {}), and -t only applies to a new container.\n\
+             To recreate it from {}: dockerclaude rm-container -s {space}",
+            c.status,
+            c.image,
+            docker::image_ref(t)
+        );
+    }
+    if tag.is_none() && container.is_none() && docker::image(&docker::image_ref("latest"))?.is_none() {
         build_image(None, &[], yes)?;
     }
     if !container.as_ref().is_some_and(|c| c.running()) {
-        start_container(space, None, None, None, yes)?;
+        start_container(space, tag, None, None, yes)?;
         container = docker::container(&name)?;
     }
     let c = container.context("the container is missing after starting it")?;

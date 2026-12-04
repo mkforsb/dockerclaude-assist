@@ -34,7 +34,7 @@ command with the right id.
 
 ## The session command
 
-`dockerclaude [-s SPACE] [-y] [--streaming-json]`:
+`dockerclaude [-s SPACE] [-t TAG] [-y] [--streaming-json]`:
 
 1. builds `dockerclaude:latest` if there is no container and no image;
 2. creates/starts the container if it isn't running;
@@ -53,6 +53,11 @@ its `herdr.space`/`herdr.tab` labels.
 To show the container's space and the Herdr space you started from as one
 (one sidebar row, both spaces' tabs in one tab bar), install the layout in
 [`extras/herdr-joined`](extras/herdr-joined/README.md).
+
+With `-t TAG`, step 2 creates the container from `dockerclaude:TAG` instead,
+and it is an error if the space already has a container (running or not).
+That image is not built automatically; build it first with
+`dockerclaude build-image -t TAG` (its Dockerfile may need `--secret`).
 
 Every step asks for confirmation unless you pass `-y`. `--streaming-json`
 always uses a plain `docker exec -i`, even in Herdr.

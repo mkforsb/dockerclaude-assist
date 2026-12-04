@@ -8,7 +8,8 @@ const AFTER_HELP: &str = "\
 Without a subcommand, starts a Claude Code session in the current directory:
 builds the image and starts the container if needed, mounts the directory into
 the container (at /mnt/<absolute path>) and runs claude there. In a Herdr pane,
-claude opens in a new tab of a space on the container's machine instead.
+claude opens in a new tab of a space on the container's machine instead. With
+-t TAG, the container is created from dockerclaude:TAG, which must exist.
 
 Spaces default to the name of the Herdr space you are in (if it has one), else
 \"default\". Files live in ~/.config/dockerclaude (see `dockerclaude dir`).";
@@ -28,6 +29,10 @@ pub struct Cli {
 pub struct SessionArgs {
     #[command(flatten)]
     pub space: SpaceArg,
+
+    /// Create the space's container from image dockerclaude:<TAG>; an error if the container already exists
+    #[arg(short = 't', long, value_name = "TAG", value_parser = validate_tag)]
+    pub image_tag: Option<String>,
 
     /// Run claude with stream-json input and output on stdin/stdout (for programs, not people)
     #[arg(long)]
