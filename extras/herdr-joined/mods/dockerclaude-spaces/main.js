@@ -4,6 +4,9 @@
 // container's machine header is left out once it has no other spaces. The row
 // is highlighted while any of the joined spaces is shown, and shows a server
 // icon. The dockerclaude-tabs bar shows the joined spaces' tabs together.
+// Clicking the row goes back to whichever of the joined spaces was shown last
+// (so to its selected tab), not always to the host space. The rail numbers
+// the rows, as dockerclaude-tabs' space-select-<n> keys do.
 // Its + makes the new space on this computer while a container's space is shown.
 //
 // Workspace spaces: stable colored avatars, worktrees under their checkout,
@@ -14,7 +17,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
-import { hostOf, urgent, newSpace, CONTAINER_PREFIX } from "./join.js";
+import { hostOf, urgent, newSpace, rows as rowSpaces, remember, enter, CONTAINER_PREFIX } from "./join.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -357,8 +360,9 @@ export default class Spaces extends View {
   grouped(t, collapsed) {
     const all = spaces();
     const hosts = new Map(all.map((s) => [s.id, hostOf(s, all)]));
+    const numbers = new Map(rowSpaces(all).map((s, n) => [s.id, n + 1]));
     const rows = this.ordered().filter((r) => !hosts.get(r.w.id))
-      .map((r) => ({ ...r, members: all.filter((s) => hosts.get(s.id)?.id === r.w.id) }));
+      .map((r) => ({ ...r, n: numbers.get(r.w.id), members: all.filter((s) => hosts.get(s.id)?.id === r.w.id) }));
     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
     // Where the active space's row lands among the children this returns: the list scrolls by its direct
     // children, and machine headers, login notes and loading rows count too.
@@ -512,7 +516,7 @@ export default class Spaces extends View {
         if (from !== null && over === w.id && from !== w.id) {
           const index = spaces().findIndex(s => s.id === w.id);
           if (index !== -1) run("space.move", { id: from, index: index + 1 });
-        } else if (from === w.id && !on) run("space.select", { id: w.id });
+        } else if (from === w.id && !on) enter(w);
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
@@ -531,7 +535,7 @@ export default class Spaces extends View {
   }
 
   compact(r, t) {
-    const { w, i, members = [] } = r;
+    const { w, n, members = [] } = r;
     const on = isOn(r), status = urgent([w, ...members]);
     return railCell(h_flex()
       .id(`space-${w.id}`)
@@ -543,8 +547,8 @@ export default class Spaces extends View {
       .items_center()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
-      .on_click(() => { if (!on) run("space.select", { id: w.id }); })
-      .child(div().text_color(on ? t.foreground : t.muted).child(String(i + 1)))
+      .on_click(() => { if (!on) enter(w); })
+      .child(div().text_color(on ? t.foreground : t.muted).child(String(n)))
       .child(div().absolute().right(5).text_color(tone(t, status)).child(glyph(status))));
   }
 
@@ -553,6 +557,7 @@ export default class Spaces extends View {
     const collapsed = narrow();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
+    remember(sp);
     const ids = new Set(sp.map(p => p.id));
     const kept = Object.fromEntries(Object.entries(shared("space.colors") ?? {}).filter(([id]) => ids.has(id)));
     let changed = Object.keys(kept).length !== Object.keys(shared("space.colors") ?? {}).length;

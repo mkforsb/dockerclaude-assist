@@ -9,7 +9,9 @@
 #
 # --keys also adds a "layout:dockerclaude" section to keys.json: the keys you
 # have bound to tab.next, tab.prev, tab.select and space.new then act on the
-# joined tabs (and make new spaces on this computer) while that layout shows.
+# joined tabs (and make new spaces on this computer), and those bound to
+# space.next, space.prev and space.select go through the sidebar's rows, each
+# shown as it was left, while that layout shows.
 # Note that Herdr stops updating an edited keys.json's default shortcuts on
 # upgrades; if you never edited it, this is the first edit.
 #
@@ -29,7 +31,7 @@ for arg in "$@"; do
     case $arg in
         --keys) keys=true ;;
         --uninstall) uninstall=true ;;
-        -h | --help) sed -n '2,18s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        -h | --help) sed -n '2,20s/^# \{0,1\}//p' "$0"; exit 0 ;;
         -*) echo "unknown option $arg" >&2; exit 2 ;;
         *) from=$arg ;;
     esac
@@ -69,6 +71,12 @@ def action(v):
         return "prev"
     if name == "space.new" and not index:
         return "new-space"
+    if name == "space.next":
+        return "space-next"
+    if name == "space.prev":
+        return "space-prev"
+    if name == "space.select" and index and re.fullmatch(r"[1-9][0-9]*", str(index)):
+        return f"space-select-{index}"
     if name == "tab.select" and index and re.fullmatch(r"[1-9][0-9]*", str(index)):
         return f"select-{index}"
     return None

@@ -10,6 +10,11 @@ that shows the two as one space:
   space's row gets a server icon and stays highlighted while either space is
   shown. In the narrow sidebar, its status dot shows the more urgent of the
   two.
+- **Coming back:** clicking the row shows whichever of the two spaces was
+  shown last, and so the tab you left, rather than always the host space.
+  With `--keys`, so do the space keys (below). Clicking an agent or a
+  notification still goes to that agent's tab, and Herdr's own command palette
+  still picks the host space.
 - **New space:** the sidebar's + makes the space on this computer even while
   a container's space is shown (Herdr's default is the shown space's machine).
   It opens in the host folder the container is in under `/mnt`, else in the
@@ -24,7 +29,9 @@ that shows the two as one space:
 - **Keys** (with `--keys`, see below): next/previous tab (`ctrl-tab`,
   `ctrl-shift-tab`, `ctrl-pagedown`, `ctrl-pageup`, `alt-]`, `alt-[`) go
   through both spaces' tabs, and `ctrl-1`…`ctrl-9` pick by position in the
-  joined tab bar.
+  joined tab bar. Next/previous space (`ctrl-shift-pagedown`,
+  `ctrl-shift-pageup`) and `alt-1`…`alt-9` go by the sidebar's rows, each
+  shown as you left it; the narrow sidebar numbers the rows to match.
 
 It only changes what you see: Herdr still holds two spaces. A pane can't
 mix machines (Herdr refuses with "A terminal's pane must stay on its own
@@ -71,9 +78,11 @@ updates the mods (and with `--keys`, the key section) and keeps an existing
 Herdr uses a `layout:<name>` section of `keys.json` only while that layout is
 shown, and prefers it to `global`. Your other layouts keep their keys. The
 script takes the keys you have bound globally to `tab.next`, `tab.prev`,
-`tab.select:<n>` and `space.new`, and binds the same keys in that section
-to the `dockerclaude-tabs` mod's `next`, `prev`, `select-<n>` and
-`new-space` commands. Keys you add to the section yourself are kept.
+`tab.select:<n>`, `space.new`, `space.next`, `space.prev` and
+`space.select:<n>`, and binds the same keys in that section to the
+`dockerclaude-tabs` mod's `next`, `prev`, `select-<n>`, `new-space`,
+`space-next`, `space-prev` and `space-select-<n>` commands. Keys you add
+to the section yourself are kept.
 
 The first change saves the old file as `keys.json.before-dockerclaude`.
 Herdr updates an untouched `keys.json` with new default shortcuts on

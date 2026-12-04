@@ -5,13 +5,15 @@
 //
 // It also takes the key commands that install.sh --keys binds in keys.json's
 // "layout:dockerclaude" section: next, prev, select-<n> (across the joined
-// spaces' tabs, as the bar shows them) and new-space (see join.js). Its + opens
-// dockerclaude-new-menu, whose "New space" works like new-space.
+// spaces' tabs, as the bar shows them), new-space, and space-next, space-prev,
+// space-select-<n> (through the sidebar's rows, each shown as it was left; see
+// join.js). Its + opens dockerclaude-new-menu, whose "New space" works like
+// new-space. It notes which space of a joined group is shown (join.js remember).
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
-import { group, newSpace } from "./join.js";
+import { group, newSpace, remember, stepSpace, selectSpace } from "./join.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -80,6 +82,9 @@ export default class Tabs extends View {
     if (c === "next") this.step(1);
     else if (c === "prev") this.step(-1);
     else if (c === "new-space") newSpace();
+    else if (c === "space-next") stepSpace(1);
+    else if (c === "space-prev") stepSpace(-1);
+    else if (/^space-select-[1-9][0-9]*$/.test(c)) selectSpace(Number(c.slice(13)));
     else if (/^select-[1-9][0-9]*$/.test(c)) {
       const tab = (this.shown ?? [])[Number(c.slice(7)) - 1];
       if (tab) run("tab.select", { id: tab.id });
@@ -127,6 +132,7 @@ export default class Tabs extends View {
     const all = spaces();
     const space = all.find(p => p.active);
     const joined = group(all, space);
+    remember(all);
     // Each space has a selected tab; only the shown space's is the active one.
     const shown = joined.flatMap(s => s.tabs.map(tab => ({ ...tab, active: tab.active && s.active, space: s })));
     this.shown = shown;
