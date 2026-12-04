@@ -32,7 +32,7 @@ _dockerclaude() {
         case "$w" in
             -s|--space) space="${COMP_WORDS[i+1]}"; ((i++)) ;;
             --space=*) space="${w#--space=}" ;;
-            -t|--image-tag|-d|--dot-claude|--tmpfs) ((i++)) ;;
+            -t|--image-tag|-d|--dot-claude|--tmpfs|--secret) ((i++)) ;;
             -*) ;;
             *) if [ -z "$sub" ]; then sub="$w"; else ((npos++)); fi ;;
         esac
@@ -49,7 +49,7 @@ _dockerclaude() {
             compopt -o filenames
             mapfile -t COMPREPLY < <(compgen -d -- "$cur")
             return ;;
-        --tmpfs)
+        --tmpfs|--secret)
             return ;;
     esac
 
@@ -64,7 +64,7 @@ _dockerclaude() {
         "")
             flags="-s --space --streaming-json -y --yes -h --help -V --version"
             words="build-image start-container stop-container rm-container install exec dir dot-claude-clean snapshot snapshot-delete restore mount umount ps bash-completion" ;;
-        build-image) flags="-t --image-tag -y --yes" ;;
+        build-image) flags="-t --image-tag --secret -y --yes" ;;
         start-container) flags="-s --space -t --image-tag -d --dot-claude --tmpfs -y --yes" ;;
         stop-container|rm-container|snapshot|snapshot-delete) flags="-s --space -y --yes" ;;
         restore) flags="-s --space --tmpfs -y --yes" ;;

@@ -86,6 +86,9 @@ pub enum Cmd {
     BuildImage {
         #[command(flatten)]
         tag: TagArg,
+        /// Passed to `docker build --secret` (e.g. id=mycnf,env=MYCNF); repeatable
+        #[arg(long, value_name = "SPEC")]
+        secret: Vec<String>,
         #[command(flatten)]
         yes: YesArg,
     },

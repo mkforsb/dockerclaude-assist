@@ -35,7 +35,7 @@ pub fn session(explicit_space: Option<String>, streaming_json: bool, yes: bool) 
     // 1. + 2. The image and the container.
     let mut container = docker::container(&name)?;
     if container.is_none() && docker::image(&docker::image_ref("latest"))?.is_none() {
-        build_image(None, yes)?;
+        build_image(None, &[], yes)?;
     }
     if !container.as_ref().is_some_and(|c| c.running()) {
         start_container(space, None, None, None, yes)?;

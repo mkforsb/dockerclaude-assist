@@ -10,7 +10,7 @@ use crate::space::{container_name, network_name};
 use crate::ui::{self, Plan};
 use crate::{herdr, mounts, tmpfs};
 
-pub fn build_image(tag: Option<&str>, yes: bool) -> Result<()> {
+pub fn build_image(tag: Option<&str>, secrets: &[String], yes: bool) -> Result<()> {
     let tag = tag.unwrap_or("latest");
     let image_ref = docker::image_ref(tag);
     let context = paths::config_dir()?;
@@ -30,7 +30,8 @@ pub fn build_image(tag: Option<&str>, yes: bool) -> Result<()> {
 
     let mut plan = Plan::new(format!("Build image {}", ui::bold(&image_ref)))
         .row("dockerfile", paths::display(&dockerfile))
-        .row("context", paths::display(&context));
+        .row("context", paths::display(&context))
+        .row_if(!secrets.is_empty(), "secrets", secrets.join("\n"));
     if !seed.is_empty() {
         let files: Vec<String> = seed.iter().map(|a| paths::display(&context.join(a.rel))).collect();
         plan = plan.row("write defaults", files.join("\n"));
@@ -65,8 +66,11 @@ pub fn build_image(tag: Option<&str>, yes: bool) -> Result<()> {
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let mut c = docker::cmd(["build", "-f"]);
     c.arg(&dockerfile)
-        .args(["--build-arg", &format!("DOCKERCLAUDE_BUILD_ID={build_id}"), "-t", &image_ref])
-        .arg(&context);
+        .args(["--build-arg", &format!("DOCKERCLAUDE_BUILD_ID={build_id}"), "-t", &image_ref]);
+    for s in secrets {
+        c.args(["--secret", s]);
+    }
+    c.arg(&context);
     docker::run(c)?;
 
     let new = docker::image(&image_ref)?.context("the image is missing after the build")?;

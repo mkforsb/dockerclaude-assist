@@ -61,7 +61,7 @@ always uses a plain `docker exec -i`, even in Herdr.
 
 | command | what it does |
 |---|---|
-| `build-image [-t TAG]` | builds `~/.config/dockerclaude/Dockerfile[.TAG]` as `dockerclaude:TAG`, then removes the image it replaced (unless containers use it). Writes the default Dockerfile, entrypoint.sh and installers/rust.sh if they are missing. Claude Code and hc are always downloaded fresh. |
+| `build-image [-t TAG] [--secret SPEC]...` | builds `~/.config/dockerclaude/Dockerfile[.TAG]` as `dockerclaude:TAG`, then removes the image it replaced (unless containers use it). Writes the default Dockerfile, entrypoint.sh and installers/rust.sh if they are missing. Claude Code and hc are always downloaded fresh. `--secret` (repeatable) is passed to `docker build --secret`, e.g. `--secret id=mycnf,env=MYCNF` for `RUN --mount=type=secret,id=mycnf ...`. |
 | `start-container [-s] [-t] [-d DOT_CLAUDE] [--tmpfs SIZE]` | creates and starts the container, with `DOT_CLAUDE` (default `~/.config/dockerclaude/dot-claude`) at `/workspace/.claude`, on the space's network `dockerclaude-<space>` (created if missing). If it is already running with the same settings, nothing happens; different settings are an error. A stopped container is just started; only `-s/--tmpfs/-y` are allowed then. |
 | `stop-container` / `rm-container` | stops (keeps) / removes the container. `rm-container` also removes its tmpfs, its Herdr machine and its network, unless other containers use the network. |
 | `install NAME...` | runs `~/.config/dockerclaude/installers/NAME.sh` in the container. Names without an installer are passed to `apt install`. |

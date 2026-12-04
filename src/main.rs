@@ -48,7 +48,9 @@ fn run(cli: Cli) -> Result<i32> {
     };
     let done = |r: Result<()>| r.map(|()| 0);
     match command {
-        Cmd::BuildImage { tag, yes } => done(container::build_image(tag.image_tag.as_deref(), yes.yes)),
+        Cmd::BuildImage { tag, secret, yes } => {
+            done(container::build_image(tag.image_tag.as_deref(), &secret, yes.yes))
+        }
         Cmd::StartContainer { space, tag, dot_claude, tmpfs, yes } => done(container::start_container(
             &space_of(space)?,
             tag.image_tag.as_deref(),
