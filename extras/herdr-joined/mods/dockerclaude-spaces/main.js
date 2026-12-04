@@ -5,8 +5,10 @@
 // is highlighted while any of the joined spaces is shown, and shows a server
 // icon. The dockerclaude-tabs bar shows the joined spaces' tabs together.
 // Clicking the row goes back to whichever of the joined spaces was shown last
-// (so to its selected tab), not always to the host space. The rail numbers
-// the rows, as dockerclaude-tabs' space-select-<n> keys do.
+// (so to its selected tab), not always to the host space; when the shown one
+// closes, the rest of its group is shown, not the next space in Herdr's order
+// (join.js remember). The rail numbers the rows, as dockerclaude-tabs'
+// space-select-<n> keys do.
 // Its + makes the new space on this computer while a container's space is shown.
 //
 // Workspace spaces: stable colored avatars, worktrees under their checkout,
@@ -557,7 +559,8 @@ export default class Spaces extends View {
     const collapsed = narrow();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
-    remember(sp);
+    // True while it goes back to the rest of a closed space's group (join.js).
+    const moving = remember(sp);
     const ids = new Set(sp.map(p => p.id));
     const kept = Object.fromEntries(Object.entries(shared("space.colors") ?? {}).filter(([id]) => ids.has(id)));
     let changed = Object.keys(kept).length !== Object.keys(shared("space.colors") ?? {}).length;
@@ -571,7 +574,7 @@ export default class Spaces extends View {
     const list = this.grouped(t, collapsed);
     // Bring the active space into view when it, or its place in the list, changes; a row already in view stays put.
     const active = sp.find(p => p.active)?.id;
-    if (active !== this.revealed || this.activeAt !== this.revealedAt) {
+    if (!moving && (active !== this.revealed || this.activeAt !== this.revealedAt)) {
       this.revealed = active;
       this.revealedAt = this.activeAt;
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);

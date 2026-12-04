@@ -10,8 +10,11 @@ import { spaces, run, focused, home, shared, setShared } from "herdr";
 
 export const CONTAINER_PREFIX = "dockerclaude-";
 
-// Shared state: host space id -> the space of its group that was shown last.
+// Shared state: host space id -> the spaces of its group, most recently shown
+// first (an older version kept just the last one's id).
 const LAST = "dockerclaude.last";
+// Ids kept per host: plenty for a host and its containers.
+const KEEP = 8;
 
 // A remote space's id without its "<machine>/" prefix.
 const bare = (id) => id.slice(id.indexOf("/") + 1);
@@ -37,27 +40,71 @@ export function rows(all) {
   return all.filter((s) => !hostOf(s, all));
 }
 
-/** Notes which space of the shown group is shown, for enter(). Call it from
- *  render: it writes only when that changes. */
+/** The ids LAST has for host `id`, most recently shown first. */
+const lastOf = (last, id) => [].concat(last[id] ?? []);
+
+/** `joined` (a group) ordered by when each was shown, most recent first
+ *  (`order`: its host's ids from LAST); never-shown ones last, in group order. */
+function byRecent(joined, order = lastOf(shared(LAST) ?? {}, joined[0].id)) {
+  const at = (s) => (order.includes(s.id) ? order.indexOf(s.id) : order.length);
+  return [...joined].sort((a, b) => at(a) - at(b));
+}
+
+// The shown space as of the last render, and the rest of its group, most
+// recently shown first: where to go if it closes. Kept per mod, in memory:
+// after a restart, containers' spaces come in late, which mustn't look like a
+// close. Each mod that calls remember() notices a close itself; they pick the
+// same space.
+let before = null;
+// The space.select sent after a close, until that space shows (or a second
+// passes): the space Herdr picked meanwhile is not noted as shown.
+let asked = null;
+
+/** Call it from render, with spaces(). Notes which space of the shown group
+ *  is shown, for enter(); it writes only when that changes. When the shown
+ *  space closes (its last tab closed, its agent exited), Herdr shows the next
+ *  space in its order; this shows the rest of the group instead, the one shown
+ *  last, at its own selected tab. Returns true while it is switching to it:
+ *  what shows now is about to change. */
 export function remember(all) {
   const shown = all.find((s) => s.active);
+  if (asked) {
+    if (shown?.id !== asked.id && Date.now() < asked.until && all.some((s) => s.id === asked.id)) return true;
+    asked = null;
+  }
+  if (before && before.id !== shown?.id && !all.some((s) => s.id === before.id)) {
+    const next = before.rest.map((id) => all.find((s) => s.id === id)).find(Boolean);
+    before = null;
+    if (next && next.id !== shown?.id) {
+      asked = { id: next.id, until: Date.now() + 1000 };
+      run("space.select", { id: next.id });
+      return true;
+    }
+  }
   const joined = group(all, shown);
-  if (joined.length < 2) return;
+  if (joined.length < 2) {
+    before = null;
+    return false;
+  }
   const last = shared(LAST) ?? {};
-  if (last[joined[0].id] === shown.id) return;
-  // Forget closed host spaces. Members that are gone may be on a container
-  // that is only away for now: enter() skips them.
-  const hosts = new Set(all.filter((s) => !s.machine).map((s) => s.id));
-  const kept = Object.fromEntries(Object.entries(last).filter(([host]) => hosts.has(host)));
-  setShared(LAST, { ...kept, [joined[0].id]: shown.id });
+  const host = joined[0].id;
+  let order = lastOf(last, host);
+  if (order[0] !== shown.id) {
+    order = [shown.id, ...order.filter((id) => id !== shown.id)].slice(0, KEEP);
+    // Forget closed host spaces. Members that are gone may be on a container
+    // that is only away for now: enter() skips them.
+    const hosts = new Set(all.filter((s) => !s.machine).map((s) => s.id));
+    const kept = Object.fromEntries(Object.entries(last).filter(([id]) => hosts.has(id)));
+    setShared(LAST, { ...kept, [host]: order });
+  }
+  before = { id: shown.id, rest: byRecent(joined, order).slice(1).map((s) => s.id) };
+  return false;
 }
 
 /** Shows row `s` (a space with a sidebar row) as it was left: the space of
  *  its group shown last, which shows its own selected tab. */
 export function enter(s) {
-  const id = (shared(LAST) ?? {})[s.id];
-  const to = group(spaces(), s).find((m) => m.id === id) ?? s;
-  run("space.select", { id: to.id });
+  run("space.select", { id: byRecent(group(spaces(), s))[0].id });
 }
 
 /** Like space.next (1) and space.prev (-1), through the sidebar's rows, wrapping. */

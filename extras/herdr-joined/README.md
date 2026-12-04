@@ -15,6 +15,12 @@ that shows the two as one space:
   With `--keys`, so do the space keys (below). Clicking an agent or a
   notification still goes to that agent's tab, and Herdr's own command palette
   still picks the host space.
+- **Closing:** when the shown space closes (you close its last tab, or the
+  agent in it exits), the other space of the pair is shown, at the tab it
+  shows, instead of the space Herdr would pick (the next one in its order,
+  often another container's). This works both ways: if the host space closes,
+  the container's space is shown. With more than two joined, it's the one you
+  were in most recently.
 - **New space:** the sidebar's + makes the space on this computer even while
   a container's space is shown (Herdr's default is the shown space's machine).
   It opens in the host folder the container is in under `/mnt`, else in the

@@ -8,7 +8,8 @@
 // spaces' tabs, as the bar shows them), new-space, and space-next, space-prev,
 // space-select-<n> (through the sidebar's rows, each shown as it was left; see
 // join.js). Its + opens dockerclaude-new-menu, whose "New space" works like
-// new-space. It notes which space of a joined group is shown (join.js remember).
+// new-space. It notes which space of a joined group is shown, and when the
+// shown one closes, shows the rest of its group (join.js remember).
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
@@ -132,7 +133,9 @@ export default class Tabs extends View {
     const all = spaces();
     const space = all.find(p => p.active);
     const joined = group(all, space);
-    remember(all);
+    // True while it goes back to the rest of a closed space's group: `space`
+    // is Herdr's pick, about to change.
+    const moving = remember(all);
     // Each space has a selected tab; only the shown space's is the active one.
     const shown = joined.flatMap(s => s.tabs.map(tab => ({ ...tab, active: tab.active && s.active, space: s })));
     this.shown = shown;
@@ -178,7 +181,7 @@ export default class Tabs extends View {
       : 10;
     const panel = find(root, "panel"), body = find(root, "panel-body");
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
-    this.syncPanel(joined[0], panel, body, enabled);
+    if (!moving) this.syncPanel(joined[0], panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
