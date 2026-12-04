@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, bail};
 
-use super::container::{build_image, start_container};
+use super::container::{build_image, new_container_tag, start_container};
 use super::misc::exec_cmd;
 use crate::docker;
 use crate::herdr::{self, Pane};
@@ -37,8 +37,8 @@ pub fn session(
     let Target { space, pane } = &target;
     let name = target.container();
 
-    // 1. + 2. The image and the container. A tagged image is never built
-    // here, as its Dockerfile may need build-image's --secret.
+    // 1. + 2. The image and the container. Only dockerclaude:latest is built
+    // here: other Dockerfiles may need build-image's --secret.
     let mut container = docker::container(&name)?;
     if let (Some(t), Some(c)) = (tag, &container) {
         bail!(
@@ -49,7 +49,10 @@ pub fn session(
             docker::image_ref(t)
         );
     }
-    if tag.is_none() && container.is_none() && docker::image(&docker::image_ref("latest"))?.is_none() {
+    if container.is_none()
+        && new_container_tag(space, tag)? == "latest"
+        && docker::image(&docker::image_ref("latest"))?.is_none()
+    {
         build_image(None, &[], yes)?;
     }
     if !container.as_ref().is_some_and(|c| c.running()) {

@@ -36,7 +36,8 @@ command with the right id.
 
 `dockerclaude [-s SPACE] [-t TAG] [-y] [--streaming-json]`:
 
-1. builds `dockerclaude:latest` if there is no container and no image;
+1. builds `dockerclaude:latest` if there is no container and no image, and
+   the new container would use it (see below);
 2. creates/starts the container if it isn't running;
 3. mounts the current directory unless it is already visible;
 4. runs claude in `/mnt/<absolute path of .>` in the container.
@@ -54,10 +55,12 @@ To show the container's space and the Herdr space you started from as one
 (one sidebar row, both spaces' tabs in one tab bar), install the layout in
 [`extras/herdr-joined`](extras/herdr-joined/README.md).
 
-With `-t TAG`, step 2 creates the container from `dockerclaude:TAG` instead,
-and it is an error if the space already has a container (running or not).
-That image is not built automatically; build it first with
-`dockerclaude build-image -t TAG` (its Dockerfile may need `--secret`).
+A new container is created from `dockerclaude:<space>` if
+`~/.config/dockerclaude/Dockerfile.<space>` exists, else from
+`dockerclaude:latest`. `-t TAG` picks `dockerclaude:TAG` instead, and is an
+error if the space already has a container (running or not). Only
+`dockerclaude:latest` is built automatically; build other images first with
+`dockerclaude build-image -t TAG` (their Dockerfiles may need `--secret`).
 
 Every step asks for confirmation unless you pass `-y`. `--streaming-json`
 always uses a plain `docker exec -i`, even in Herdr.
@@ -67,7 +70,7 @@ always uses a plain `docker exec -i`, even in Herdr.
 | command | what it does |
 |---|---|
 | `build-image [-t TAG] [--secret SPEC]...` | builds `~/.config/dockerclaude/Dockerfile[.TAG]` as `dockerclaude:TAG`, then removes the image it replaced (unless containers use it). Writes the default Dockerfile, entrypoint.sh and installers/rust.sh if they are missing. Claude Code and hc are always downloaded fresh. `--secret` (repeatable) is passed to `docker build --secret`, e.g. `--secret id=mycnf,env=MYCNF` for `RUN --mount=type=secret,id=mycnf ...`. |
-| `start-container [-s] [-t] [-d DOT_CLAUDE] [--tmpfs SIZE]` | creates and starts the container, with `DOT_CLAUDE` (default `~/.config/dockerclaude/dot-claude`) at `/workspace/.claude`, on the space's network `dockerclaude-<space>` (created if missing). If it is already running with the same settings, nothing happens; different settings are an error. A stopped container is just started; only `-s/--tmpfs/-y` are allowed then. |
+| `start-container [-s] [-t] [-d DOT_CLAUDE] [--tmpfs SIZE]` | creates and starts the container from `dockerclaude:TAG` (default: `<space>` if `Dockerfile.<space>` exists, else `latest`), with `DOT_CLAUDE` (default `~/.config/dockerclaude/dot-claude`) at `/workspace/.claude`, on the space's network `dockerclaude-<space>` (created if missing). If it is already running with the same settings, nothing happens; different settings are an error. A stopped container is just started; only `-s/--tmpfs/-y` are allowed then. |
 | `stop-container` / `rm-container` | stops (keeps) / removes the container. `rm-container` also removes its tmpfs, its Herdr machine and its network, unless other containers use the network. |
 | `install NAME...` | runs `~/.config/dockerclaude/installers/NAME.sh` in the container. Names without an installer are passed to `apt install`. |
 | `exec COMMAND...` | runs a command in the container (umask 002), in the current directory if it is mounted. |

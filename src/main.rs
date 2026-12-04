@@ -51,9 +51,9 @@ fn run(cli: Cli) -> Result<i32> {
         Cmd::BuildImage { tag, secret, yes } => {
             done(container::build_image(tag.image_tag.as_deref(), &secret, yes.yes))
         }
-        Cmd::StartContainer { space, tag, dot_claude, tmpfs, yes } => done(container::start_container(
+        Cmd::StartContainer { space, image_tag, dot_claude, tmpfs, yes } => done(container::start_container(
             &space_of(space)?,
-            tag.image_tag.as_deref(),
+            image_tag.as_deref(),
             dot_claude.dot_claude.as_deref(),
             tmpfs.tmpfs.as_deref(),
             yes.yes,

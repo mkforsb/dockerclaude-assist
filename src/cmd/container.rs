@@ -229,6 +229,16 @@ fn same_path(a: &Path, b: &Path) -> bool {
     canon(a) == canon(b)
 }
 
+/// The image tag a new container in `space` gets: `tag` if given, else the
+/// space's name if ~/.config/dockerclaude/Dockerfile.<space> exists, else `latest`.
+pub fn new_container_tag(space: &str, tag: Option<&str>) -> Result<String> {
+    Ok(match tag {
+        Some(t) => t.to_string(),
+        None if paths::dockerfile(space)?.is_file() => space.to_string(),
+        None => "latest".to_string(),
+    })
+}
+
 pub fn start_container(
     space: &str,
     tag: Option<&str>,
@@ -287,9 +297,17 @@ pub fn start_container(
             c.status
         ),
         None => {
+            let image_tag = new_container_tag(space, tag)?;
+            if tag.is_none() && image_tag != "latest" {
+                ui::note(format!(
+                    "using image {} as {} exists (-t latest for the plain image)",
+                    docker::image_ref(&image_tag),
+                    paths::display(&paths::dockerfile(&image_tag)?)
+                ));
+            }
             let spec = NewContainer {
                 space,
-                image_ref: docker::image_ref(tag.unwrap_or("latest")),
+                image_ref: docker::image_ref(&image_tag),
                 dot_claude: match dot_claude {
                     Some(d) => d,
                     None => paths::default_dot_claude()?,

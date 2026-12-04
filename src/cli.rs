@@ -8,8 +8,11 @@ const AFTER_HELP: &str = "\
 Without a subcommand, starts a Claude Code session in the current directory:
 builds the image and starts the container if needed, mounts the directory into
 the container (at /mnt/<absolute path>) and runs claude there. In a Herdr pane,
-claude opens in a new tab of a space on the container's machine instead. With
--t TAG, the container is created from dockerclaude:TAG, which must exist.
+claude opens in a new tab of a space on the container's machine instead.
+
+A new container is created from dockerclaude:<SPACE> if
+~/.config/dockerclaude/Dockerfile.<SPACE> exists, else from dockerclaude:latest;
+-t TAG picks dockerclaude:TAG. Only dockerclaude:latest is built automatically.
 
 Spaces default to the name of the Herdr space you are in (if it has one), else
 \"default\". Files live in ~/.config/dockerclaude (see `dockerclaude dir`).";
@@ -30,7 +33,7 @@ pub struct SessionArgs {
     #[command(flatten)]
     pub space: SpaceArg,
 
-    /// Create the space's container from image dockerclaude:<TAG>; an error if the container already exists
+    /// Create the space's container from image dockerclaude:<TAG>; an error if the container already exists [default: <SPACE> if ~/.config/dockerclaude/Dockerfile.<SPACE> exists, else latest]
     #[arg(short = 't', long, value_name = "TAG", value_parser = validate_tag)]
     pub image_tag: Option<String>,
 
@@ -102,8 +105,9 @@ pub enum Cmd {
     StartContainer {
         #[command(flatten)]
         space: SpaceArg,
-        #[command(flatten)]
-        tag: TagArg,
+        /// Image to create the container from: dockerclaude:<TAG> [default: <SPACE> if ~/.config/dockerclaude/Dockerfile.<SPACE> exists, else latest]
+        #[arg(short = 't', long, value_name = "TAG", value_parser = validate_tag)]
+        image_tag: Option<String>,
         #[command(flatten)]
         dot_claude: DotClaudeArg,
         #[command(flatten)]
